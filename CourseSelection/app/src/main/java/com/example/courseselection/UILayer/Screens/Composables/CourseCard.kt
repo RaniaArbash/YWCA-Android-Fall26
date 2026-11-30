@@ -27,11 +27,11 @@ import androidx.compose.ui.unit.sp
 import com.example.courseselection.DataLayer.Course
 
 @Composable
-fun CourseCard(course: Course,
-               isFavorite: Boolean,
-               favoritClicked : (id:Int)-> Unit
-){
-
+fun CourseCard(
+    course: Course,
+    isFavorite: Boolean,
+    favoritClicked: (id: String) -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -77,7 +77,6 @@ fun CourseCard(course: Course,
             }
 
             // Course name
-
             Text(
                 text = course.name,
                 fontSize = 18.sp,
@@ -87,7 +86,6 @@ fun CourseCard(course: Course,
             Spacer(modifier = Modifier.height(8.dp))
 
             // Course information
-
             CourseInfo(
                 label = "Credits",
                 value = "${course.credits} credits"
