@@ -1,5 +1,6 @@
 package com.example.weatherapp.UILayer.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,19 +17,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.weatherapp.DataLayer.location.remot.GeocodingCity
 import com.example.weatherapp.UILayer.viewmodels.SearchCitiesViewModel
 import com.example.weatherapp.UILayer.viewmodels.SearchState
+import com.example.weatherapp.UILayer.weather.WeatherCard
+import com.example.weatherapp.UILayer.weather.WeatherUiState
+import com.example.weatherapp.UILayer.weather.WeatherViewModel
 
 @Composable
 fun SearchCitiesScreen(
     viewModel: SearchCitiesViewModel,
+    weatherViewModel: WeatherViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val searchState by viewModel.searchState.collectAsStateWithLifecycle()
     val savedCities by viewModel.savedCities.collectAsStateWithLifecycle()
     val userMessage by viewModel.userMessage.collectAsStateWithLifecycle()
+    val weatherState by weatherViewModel.weatherState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -43,155 +50,182 @@ fun SearchCitiesScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp)
         ) {
-            Text(
-                text = "Search Cities",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-
-            // Search Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { viewModel.onQueryChange(it) },
-                    label = { Text("Enter city name") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    trailingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = "Search Icon")
-                    }
+                Text(
+                    text = "Search Cities",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 12.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = { viewModel.searchCities() },
-                    modifier = Modifier.height(56.dp)
+
+                // Search Bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Search")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Search State Handling
-            when (val state = searchState) {
-                is SearchState.Idle -> {
-                    Text(
-                        text = "Enter a city name above and tap Search to find cities.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { viewModel.onQueryChange(it) },
+                        label = { Text("Enter city name") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                        trailingIcon = {
+                            Icon(Icons.Default.Search, contentDescription = "Search Icon")
+                        }
                     )
-                }
-                is SearchState.Loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = { viewModel.searchCities() },
+                        modifier = Modifier.height(56.dp)
                     ) {
-                        CircularProgressIndicator()
+                        Text("Search")
                     }
                 }
-                is SearchState.Empty -> {
-                    Text(
-                        text = "No cities found. Try another search term.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
-                is SearchState.Error -> {
-                    Text(
-                        text = state.message,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                is SearchState.Success -> {
-                    Text(
-                        text = "Search Results (${state.cities.size}):",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(state.cities, key = { it.id }) { city ->
-                            val isSaved = savedCities.any { it.geocodingId == city.id }
-                            CityResultCard(
-                                city = city,
-                                isSaved = isSaved,
-                                onSaveClick = { viewModel.saveCity(city) }
-                            )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Search State Handling
+                when (val state = searchState) {
+                    is SearchState.Idle -> {
+                        Text(
+                            text = "Enter a city name above and tap Search to find cities. Tap any city to view its current weather.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    is SearchState.Loading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                    is SearchState.Empty -> {
+                        Text(
+                            text = "No cities found. Try another search term.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                    is SearchState.Error -> {
+                        Text(
+                            text = state.message,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    is SearchState.Success -> {
+                        Text(
+                            text = "Search Results (${state.cities.size}):",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(state.cities, key = { it.id }) { city ->
+                                val isSaved = savedCities.any { it.geocodingId == city.id }
+                                CityResultCard(
+                                    city = city,
+                                    isSaved = isSaved,
+                                    onSaveClick = { viewModel.saveCity(city) },
+                                    onCityClick = {
+                                        weatherViewModel.fetchWeather(city.latitude, city.longitude, city.name)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            if (savedCities.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Saved Cities (${savedCities.size}):",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 200.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(savedCities, key = { it.id }) { savedCity ->
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
+                if (savedCities.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Saved Cities (${savedCities.size}):",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(savedCities, key = { it.id }) { savedCity ->
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .clickable {
+                                        weatherViewModel.fetchWeather(savedCity.latitude, savedCity.longitude, savedCity.name)
+                                    }
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = savedCity.name + if (savedCity.country.isNotEmpty()) ", ${savedCity.country}" else "",
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 16.sp
-                                    )
-                                    Text(
-                                        text = "Lat: ${savedCity.latitude}, Lng: ${savedCity.longitude}",
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { viewModel.removeCity(savedCity.id, savedCity.name) }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "Delete City",
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = savedCity.name + if (savedCity.country.isNotEmpty()) ", ${savedCity.country}" else "",
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 16.sp
+                                        )
+                                        Text(
+                                            text = "Lat: ${savedCity.latitude}, Lng: ${savedCity.longitude}",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { viewModel.removeCity(savedCity.id, savedCity.name) }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Delete City",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
+                }
+            }
+
+            // Weather Card Overlay if active
+            if (weatherState !is WeatherUiState.Idle) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    WeatherCard(
+                        uiState = weatherState,
+                        onDismiss = { weatherViewModel.resetState() }
+                    )
                 }
             }
         }
@@ -202,10 +236,13 @@ fun SearchCitiesScreen(
 fun CityResultCard(
     city: GeocodingCity,
     isSaved: Boolean,
-    onSaveClick: () -> Unit
+    onSaveClick: () -> Unit,
+    onCityClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onCityClick),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )

@@ -6,17 +6,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.weatherapp.UILayer.viewmodels.LocationViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.weatherapp.UILayer.viewmodels.MapViewModel
 import com.example.weatherapp.UILayer.viewmodels.SearchCitiesViewModel
+import com.example.weatherapp.UILayer.weather.WeatherCard
+import com.example.weatherapp.UILayer.weather.WeatherUiState
+import com.example.weatherapp.UILayer.weather.WeatherViewModel
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -29,11 +30,15 @@ import com.google.maps.android.compose.rememberCameraPositionState
 fun MapScreen(
     mapVM: MapViewModel,
     searchVM: SearchCitiesViewModel,
+    weatherViewModel: WeatherViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val savedCities by searchVM.savedCities.collectAsStateWithLifecycle()
     val userLocation by mapVM.userLocation.collectAsStateWithLifecycle()
+    val weatherState by weatherViewModel.weatherState.collectAsStateWithLifecycle()
+
+    var selectedMapLocation by remember { mutableStateOf<LatLng?>(null) }
 
     val defaultLocation = LatLng(24.45118, 54.39696)
     val cameraPositionState = rememberCameraPositionState {
@@ -59,7 +64,15 @@ fun MapScreen(
     Box(modifier = modifier.fillMaxSize()) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState
+            cameraPositionState = cameraPositionState,
+            onMapClick = { latLng ->
+                selectedMapLocation = latLng
+                weatherViewModel.fetchWeather(
+                    lat = latLng.latitude,
+                    lon = latLng.longitude,
+                    locationTitle = "Selected Location"
+                )
+            }
         ) {
             // Render User's Current Location Marker (Azure Blue)
             userLocation?.let { location ->
@@ -68,6 +81,16 @@ fun MapScreen(
                     title = "My Location",
                     snippet = "Current Device Location",
                     icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+                )
+            }
+
+            // Render Selected Map Location Marker (Green)
+            selectedMapLocation?.let { location ->
+                Marker(
+                    state = MarkerState(position = location),
+                    title = "Selected Map Location",
+                    snippet = "Lat: ${String.format("%.2f", location.latitude)}, Lng: ${String.format("%.2f", location.longitude)}",
+                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN)
                 )
             }
 
@@ -89,20 +112,40 @@ fun MapScreen(
                 .padding(16.dp)
         ) {
             val statusText = when {
+                selectedMapLocation != null ->
+                    "Tap anywhere on map to view weather"
                 userLocation != null && savedCities.isNotEmpty() ->
-                    "My Location + ${savedCities.size} saved cities"
+                    "My Location + ${savedCities.size} saved cities. Tap map for weather."
                 userLocation != null ->
-                    "Showing My Location (No saved cities)"
+                    "Showing My Location. Tap map for weather."
                 savedCities.isNotEmpty() ->
-                    "Displaying ${savedCities.size} saved cities"
+                    "Displaying ${savedCities.size} saved cities. Tap map for weather."
                 else ->
-                    "No location or saved cities available"
+                    "Tap map anywhere to check weather"
             }
             Text(
                 text = statusText,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
+        }
+
+        // Weather Card Overlay if active
+        if (weatherState !is WeatherUiState.Idle) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                WeatherCard(
+                    uiState = weatherState,
+                    onDismiss = {
+                        weatherViewModel.resetState()
+                        selectedMapLocation = null
+                    }
+                )
+            }
         }
     }
 }
