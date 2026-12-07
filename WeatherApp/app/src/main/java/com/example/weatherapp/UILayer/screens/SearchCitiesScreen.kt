@@ -10,6 +10,8 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import com.example.weatherapp.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +63,7 @@ fun SearchCitiesScreen(
                     .padding(16.dp)
             ) {
                 Text(
-                    text = "Search Cities",
+                    text = stringResource(R.string.homescreen_title),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp)
@@ -75,7 +77,7 @@ fun SearchCitiesScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { viewModel.onQueryChange(it) },
-                        label = { Text("Enter city name") },
+                        label = { Text(stringResource(R.string.enter_city_name)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         trailingIcon = {
@@ -87,7 +89,7 @@ fun SearchCitiesScreen(
                         onClick = { viewModel.searchCities() },
                         modifier = Modifier.height(56.dp)
                     ) {
-                        Text("Search")
+                        Text(stringResource(R.string.search_text))
                     }
                 }
 
@@ -97,7 +99,7 @@ fun SearchCitiesScreen(
                 when (val state = searchState) {
                     is SearchState.Idle -> {
                         Text(
-                            text = "Enter a city name above and tap Search to find cities. Tap any city to view its current weather.",
+                            text = stringResource(id= R.string.msg),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -114,7 +116,7 @@ fun SearchCitiesScreen(
                     }
                     is SearchState.Empty -> {
                         Text(
-                            text = "No cities found. Try another search term.",
+                            text = stringResource(R.string.no_cities),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyLarge
                         )
@@ -128,7 +130,7 @@ fun SearchCitiesScreen(
                     }
                     is SearchState.Success -> {
                         Text(
-                            text = "Search Results (${state.cities.size}):",
+                            text = stringResource(R.string.search_results, state.cities.size),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(bottom = 8.dp)
@@ -157,7 +159,7 @@ fun SearchCitiesScreen(
                     HorizontalDivider()
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Saved Cities (${savedCities.size}):",
+                        text = stringResource(R.string.saved_cities, savedCities.size),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 8.dp)
@@ -176,7 +178,11 @@ fun SearchCitiesScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        weatherViewModel.fetchWeather(savedCity.latitude, savedCity.longitude, savedCity.name)
+                                        weatherViewModel.fetchWeather(
+                                            savedCity.latitude,
+                                            savedCity.longitude,
+                                            savedCity.name
+                                        )
                                     }
                             ) {
                                 Row(

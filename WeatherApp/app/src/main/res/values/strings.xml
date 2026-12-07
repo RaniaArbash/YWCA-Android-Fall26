@@ -1,3 +1,12 @@
 <resources>
+
     <string name="app_name">WeatherApp</string>
+    <string name="search_text">Search</string>
+    <string name="homescreen_title">Search Cities</string>
+    <string name="enter_city_name">Enter City Name</string>
+    <string name="msg" translatable="false">Enter a city name above and tap Search to find cities. Tap any city to view its current weather.</string>
+    <string name="no_cities">No cities found. Try another search term.</string>
+    <string name="search_results">Search Results (%1$d):</string>
+    <string name="saved_cities">Saved Cities (%1$d):</string>
+
 </resources>

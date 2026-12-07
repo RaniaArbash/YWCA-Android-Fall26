@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="app_name">تطبيق الطقس </string>
+    <string name="search_text">ابحث </string>
+    <string name="homescreen_title">ابحث عن المدن</string>
+    <string name="enter_city_name">ادخل اسم المدينة</string>
+    <string name="msg">Enter a city name above and tap Search to find cities. Tap any city to view its current weather.</string>
+    <string name="no_cities">لا يوجد اي مدن ادخل قيمة جديدة.</string>
+    <string name="search_results">نتائج البحث (%1$d):</string>
+    <string name="saved_cities">المدن المخزنة (%1$d):</string>
+
+</resources>
